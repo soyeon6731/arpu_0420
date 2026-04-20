@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>중부마케팅본부 판매 대시보드 — 26년 4월 1차</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;700&display=swap');
+
+  :root {
+    --bg: #0a0d14;
+    --surface: #111520;
+    --surface2: #161b28;
+    --border: #1e2535;
+    --accent: #3d7fff;
+    --accent2: #00d4aa;
+    --accent3: #ff6b6b;
+    --accent4: #f7c948;
+    --text: #e8eaf0;
+    --text-muted: #6b7492;
+    --text-dim: #3a4060;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* Header */
+  header {
+    padding: 28px 40px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(135deg, #111520 0%, #0d1422 100%);
+  }
+
+  .header-left h1 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: #fff;
+  }
+
+  .header-left p {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .header-badge {
+    background: linear-gradient(135deg, #1a2540, #1e2d50);
+    border: 1px solid #2a3d6b;
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 11px;
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 1px;
+  }
+
+  /* Filter bar */
+  .filter-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 40px;
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .filter-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .filter-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  select, .date-input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: 'Noto Sans KR', sans-serif;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%236b7492'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 28px;
+    min-width: 140px;
+  }
+
+  select:hover, .date-input:hover { border-color: var(--accent); }
+
+  .filter-divider {
+    width: 1px;
+    height: 24px;
+    background: var(--border);
+  }
+
+  .reset-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+
+  .reset-btn:hover {
+    border-color: var(--accent3);
+    color: var(--accent3);
+  }
+
+  .result-count {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .result-count span {
+    color: var(--accent2);
+    font-weight: 700;
+  }
+
+  /* Main layout */
+  main {
+    padding: 30px 40px;
+    display: grid;
+    gap: 20px;
+  }
+
+  /* KPI row */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 22px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 100%;
+    border-radius: 12px 0 0 12px;
+  }
+
+  .kpi-card.blue::before { background: var(--accent); }
+  .kpi-card.green::before { background: var(--accent2); }
+  .kpi-card.red::before { background: var(--accent3); }
+  .kpi-card.yellow::before { background: var(--accent4); }
+
+  .kpi-card:hover { border-color: #2a3550; }
+
+  .kpi-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 10px;
+    font-weight: 500;
+  }
+
+  .kpi-value {
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: -1px;
+    line-height: 1;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .kpi-card.blue .kpi-value { color: var(--accent); }
+  .kpi-card.green .kpi-value { color: var(--accent2); }
+  .kpi-card.red .kpi-value { color: var(--accent3); }
+  .kpi-card.yellow .kpi-value { color: var(--accent4); }
+
+  .kpi-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 6px;
+  }
+
+  /* Chart grid */
+  .chart-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px 24px;
+  }
+
+  .chart-card.full { grid-column: 1 / -1; }
+
+  .chart-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .chart-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: -0.3px;
+  }
+
+  .chart-subtitle {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+
+  .chart-tag {
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: #1a2035;
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .chart-container {
+    position: relative;
+    height: 240px;
+  }
+
+  .chart-container.tall { height: 320px; }
+
+  /* Table */
+  .table-container {
+    overflow-x: auto;
+    margin-top: 4px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+
+  thead th {
+    padding: 10px 12px;
+    text-align: left;
+    color: var(--text-muted);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 500;
+    border-bottom: 1px solid var(--border);
+  }
+
+  tbody tr {
+    border-bottom: 1px solid #1a1f2e;
+    transition: background 0.15s;
+  }
+
+  tbody tr:hover { background: #161b28; }
+
+  tbody td {
+    padding: 9px 12px;
+    color: var(--text);
+    font-size: 12px;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .badge.mnp { background: #1a2d50; color: var(--accent); }
+  .badge.ten { background: #1a2d24; color: var(--accent2); }
+
+  .amount-cell {
+    font-family: 'JetBrains Mono', monospace;
+    text-align: right;
+    color: var(--accent4);
+  }
+
+  .amount-zero {
+    color: var(--text-dim);
+  }
+
+  /* Channel bar chart custom */
+  .channel-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-top: 4px;
+  }
+
+  .channel-row { }
+
+  .channel-info {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+
+  .channel-name { font-size: 13px; font-weight: 500; }
+  .channel-amount { font-size: 13px; font-family: 'JetBrains Mono', monospace; color: var(--accent4); }
+
+  .channel-bar-track {
+    height: 6px;
+    background: #1a1f2e;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .channel-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .channel-meta { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+  /* No data */
+  .no-data {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 200px;
+    color: var(--text-muted);
+    font-size: 14px;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .no-data-icon { font-size: 32px; opacity: 0.3; }
+
+  /* Insight section */
+  .insight-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  .insight-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+
+  .insight-icon { font-size: 22px; margin-bottom: 8px; }
+  .insight-title { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+  .insight-body { font-size: 13px; color: var(--text); line-height: 1.6; }
+  .insight-highlight { color: var(--accent2); font-weight: 700; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: #2a3045; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <h1>중부마케팅본부 판매 대시보드</h1>
+    <p>DATA PERIOD: 2026.04.01 — 2026.04.15 &nbsp;|&nbsp; SAMPLE N=100</p>
+  </div>
+  <div class="header-badge">LIVE FILTER</div>
+</header>
+
+<div class="filter-bar">
+  <span class="filter-label">필터</span>
+
+  <div class="filter-group">
+    <span class="filter-label" style="font-size:10px">날짜</span>
+    <select id="dateFilter">
+      <option value="all">전체 날짜</option>
+    </select>
+  </div>
+
+  <div class="filter-divider"></div>
+
+  <div class="filter-group">
+    <span class="filter-label" style="font-size:10px">팀</span>
+    <select id="teamFilter">
+      <option value="all">전체 팀</option>
+    </select>
+  </div>
+
+  <div class="filter-divider"></div>
+
+  <div class="filter-group">
+    <span class="filter-label" style="font-size:10px">대리점</span>
+    <select id="agencyFilter">
+      <option value="all">전체 대리점</option>
+    </select>
+  </div>
+
+  <button class="reset-btn" onclick="resetFilters()">↺ 초기화</button>
+
+  <div class="result-count">표시 건수: <span id="countDisplay">100</span>건</div>
+</div>
+
+<main>
+  <!-- KPI Row -->
+  <div class="kpi-row">
+    <div class="kpi-card blue">
+      <div class="kpi-label">총 판매건수</div>
+      <div class="kpi-value" id="kpiTotal">—</div>
+      <div class="kpi-sub">필터 적용 결과</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-label">총 추가지원금</div>
+      <div class="kpi-value" id="kpiSum">—</div>
+      <div class="kpi-sub">유통망추가지원금액 합계</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-label">건당 평균 지원금</div>
+      <div class="kpi-value" id="kpiAvg">—</div>
+      <div class="kpi-sub">지원금 > 0 건 기준</div>
+    </div>
+    <div class="kpi-card yellow">
+      <div class="kpi-label">MNP 비율</div>
+      <div class="kpi-value" id="kpiMnp">—</div>
+      <div class="kpi-sub">번호이동 비중</div>
+    </div>
+  </div>
+
+  <!-- Chart Row 1 -->
+  <div class="chart-grid">
+    <!-- Channel subsidy bars -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">판매채널별 추가지원금</div>
+          <div class="chart-subtitle">채널별 유통망추가지원금액 합계 및 건수</div>
+        </div>
+        <span class="chart-tag">BAR</span>
+      </div>
+      <div id="channelBars" class="channel-bars"></div>
+    </div>
+
+    <!-- Service type donut -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">서비스가입유형 분포</div>
+          <div class="chart-subtitle">MNP(번호이동) vs 기기변경(10)</div>
+        </div>
+        <span class="chart-tag">DONUT</span>
+      </div>
+      <div class="chart-container">
+        <canvas id="serviceChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chart Row 2 -->
+  <div class="chart-grid">
+    <!-- Device × service type stacked -->
+    <div class="chart-card full">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">단말별 서비스가입유형 통계</div>
+          <div class="chart-subtitle">상위 단말기 모델별 MNP / 기기변경 건수</div>
+        </div>
+        <span class="chart-tag">STACKED BAR</span>
+      </div>
+      <div class="chart-container tall">
+        <canvas id="deviceChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chart Row 3 -->
+  <div class="chart-grid">
+    <!-- Daily trend -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">일별 추가지원금 추이</div>
+          <div class="chart-subtitle">날짜별 유통망추가지원금액 합계</div>
+        </div>
+        <span class="chart-tag">LINE</span>
+      </div>
+      <div class="chart-container">
+        <canvas id="dailyChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Team bar -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">팀별 추가지원금</div>
+          <div class="chart-subtitle">마케팅팀코드별 합계</div>
+        </div>
+        <span class="chart-tag">BAR</span>
+      </div>
+      <div class="chart-container">
+        <canvas id="teamChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Insights -->
+  <div class="insight-row">
+    <div class="insight-card">
+      <div class="insight-icon">💰</div>
+      <div class="insight-title">최고 지원금 단말</div>
+      <div class="insight-body" id="insightTopDevice">—</div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-icon">🏆</div>
+      <div class="insight-title">최다 판매 대리점</div>
+      <div class="insight-body" id="insightTopAgency">—</div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-icon">📊</div>
+      <div class="insight-title">채널 인사이트</div>
+      <div class="insight-body" id="insightChannel">—</div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ═══════════════════════════════════════════════
+// RAW DATA
+// ═══════════════════════════════════════════════
+const RAW = [{"마케팅팀코드":"C61010","대리점명":"티원 모바일","판매채널명":"일반도매","유통망추가지원금액":200000,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-M166S","변경처리일자":"20260414"},{"마케팅팀코드":"C61010","대리점명":"티원 모바일","판매채널명":"일반도매","유통망추가지원금액":300000,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-S948N","변경처리일자":"20260407"},{"마케팅팀코드":"C61020","대리점명":"한결대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-A175N","변경처리일자":"20260413"},{"마케팅팀코드":"C61020","대리점명":"한결대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SKT-USIM4","변경처리일자":"20260408"},{"마케팅팀코드":"C71010","대리점명":"흥덕대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SKT-USIM4","변경처리일자":"20260414"},{"마케팅팀코드":"C61020","대리점명":"맥스대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"10","대표단말기모델명":"SM-M166S","변경처리일자":"20260403"},{"마케팅팀코드":"C71010","대리점명":"흥덕대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SKT-USIM4","변경처리일자":"20260409"},{"마케팅팀코드":"C71010","대리점명":"한음대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-M166S","변경처리일자":"20260409"},{"마케팅팀코드":"C71010","대리점명":"한음대리점","판매채널명":"일반도매","유통망추가지원금액":370000,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-M166S","변경처리일자":"20260408"},{"마케팅팀코드":"C61020","대리점명":"한결대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-A175N","변경처리일자":"20260411"},{"마케팅팀코드":"C61010","대리점명":"티원 모바일","판매채널명":"소매2(T2)","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SKT-USIM4","변경처리일자":"20260403"},{"마케팅팀코드":"C71010","대리점명":"미래대리점","판매채널명":"소매2(T2)","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"AT-M140S","변경처리일자":"20260401"},{"마케팅팀코드":"C61020","대리점명":"한결대리점","판매채널명":"일반도매","유통망추가지원금액":150000,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-M166S","변경처리일자":"20260401"},{"마케팅팀코드":"C71010","대리점명":"한음대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"10","대표단말기모델명":"SKT-USIM4","변경처리일자":"20260413"},{"마케팅팀코드":"C61010","대리점명":"다솔대리점","판매채널명":"소매2(T2)","유통망추가지원금액":0,"서비스가입유형분류":"10","대표단말기모델명":"SKT-USIM4","변경처리일자":"20260406"},{"마케팅팀코드":"C71010","대리점명":"홍익대리점","판매채널명":"소매2(T2)","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-S942N_512G","변경처리일자":"20260411"},{"마케팅팀코드":"C61010","대리점명":"티원 모바일","판매채널명":"일반도매","유통망추가지원금액":200000,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-S947N","변경처리일자":"20260402"},{"마케팅팀코드":"C61010","대리점명":"다솔대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-A175N","변경처리일자":"20260402"},{"마케팅팀코드":"C61010","대리점명":"으뜸대리점","판매채널명":"소매2(T2)","유통망추가지원금액":0,"서비스가입유형분류":"10","대표단말기모델명":"OMD 삼성 갤럭시 TAB S10 LITE_128G","변경처리일자":"20260407"},{"마케팅팀코드":"C71010","대리점명":"한음대리점","판매채널명":"일반도매","유통망추가지원금액":200000,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-S942N","변경처리일자":"20260402"},{"마케팅팀코드":"C61010","대리점명":"티원 모바일","판매채널명":"일반도매","유통망추가지원금액":448200,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-A566S","변경처리일자":"20260411"},{"마케팅팀코드":"C61010","대리점명":"트롤대리점","판매채널명":"소매2(T2)","유통망추가지원금액":318000,"서비스가입유형분류":"10","대표단말기모델명":"SM-A175N","변경처리일자":"20260404"},{"마케팅팀코드":"C61010","대리점명":"다솔대리점","판매채널명":"소매2(T2)","유통망추가지원금액":0,"서비스가입유형분류":"10","대표단말기모델명":"SM-T375SW","변경처리일자":"20260409"},{"마케팅팀코드":"C61010","대리점명":"한올대리점","판매채널명":"소매2(T2)","유통망추가지원금액":200000,"서비스가입유형분류":"10","대표단말기모델명":"SM-A175N_ZEM","변경처리일자":"20260401"},{"마케팅팀코드":"C61010","대리점명":"다솔대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-A175N","변경처리일자":"20260414"},{"마케팅팀코드":"C61020","대리점명":"맥스대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"AT-M140S","변경처리일자":"20260414"},{"마케팅팀코드":"C71010","대리점명":"흥덕대리점","판매채널명":"Tworld_프렌즈","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SKT-USIM4","변경처리일자":"20260415"},{"마케팅팀코드":"C61010","대리점명":"종동대리점","판매채널명":"소매2(T2)","유통망추가지원금액":0,"서비스가입유형분류":"10","대표단말기모델명":"SKT-USIM4","변경처리일자":"20260408"},{"마케팅팀코드":"C61020","대리점명":"한결대리점","판매채널명":"소매2(T2)","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-A175N","변경처리일자":"20260413"},{"마케팅팀코드":"C61010","대리점명":"한민대리점","판매채널명":"소매2(T2)","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"(LGU)SM-S918N","변경처리일자":"20260415"},{"마케팅팀코드":"C61010","대리점명":"티원 모바일","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SKT-USIM6","변경처리일자":"20260414"},{"마케팅팀코드":"C61010","대리점명":"티원 모바일","판매채널명":"일반도매","유통망추가지원금액":350000,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-F766N","변경처리일자":"20260401"},{"마케팅팀코드":"C61010","대리점명":"티원 모바일","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SKT-USIM4","변경처리일자":"20260410"},{"마케팅팀코드":"C71010","대리점명":"흥덕대리점","판매채널명":"Tworld_프렌즈","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SKT-USIM4","변경처리일자":"20260415"},{"마케팅팀코드":"C61010","대리점명":"다솔대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SKT-USIM4","변경처리일자":"20260402"},{"마케팅팀코드":"C71010","대리점명":"한음대리점","판매채널명":"일반도매","유통망추가지원금액":710000,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-S948N_512G","변경처리일자":"20260406"},{"마케팅팀코드":"C71010","대리점명":"한음대리점","판매채널명":"일반도매","유통망추가지원금액":200000,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-A566S","변경처리일자":"20260403"},{"마케팅팀코드":"C61010","대리점명":"다솔대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-A175N","변경처리일자":"20260414"},{"마케팅팀코드":"C61010","대리점명":"한올대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-M166S","변경처리일자":"20260402"},{"마케팅팀코드":"C71010","대리점명":"홍익대리점","판매채널명":"일반도매","유통망추가지원금액":100000,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-M166S","변경처리일자":"20260413"},{"마케팅팀코드":"C61010","대리점명":"티원 모바일","판매채널명":"일반도매","유통망추가지원금액":300000,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-S947N","변경처리일자":"20260404"},{"마케팅팀코드":"C71010","대리점명":"한음대리점","판매채널명":"Tworld_프렌즈","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SKT-USIM4","변경처리일자":"20260403"},{"마케팅팀코드":"C71010","대리점명":"흥덕대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-M166S","변경처리일자":"20260415"},{"마케팅팀코드":"C71010","대리점명":"새롬대리점","판매채널명":"소매2(T2)","유통망추가지원금액":237600,"서비스가입유형분류":"MNP","대표단말기모델명":"AT-M140S","변경처리일자":"20260411"},{"마케팅팀코드":"C71010","대리점명":"흥덕대리점","판매채널명":"소매2(T2)","유통망추가지원금액":300000,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-F966N","변경처리일자":"20260404"},{"마케팅팀코드":"C71010","대리점명":"홍익대리점","판매채널명":"일반도매","유통망추가지원금액":200000,"서비스가입유형분류":"MNP","대표단말기모델명":"AT-M140S","변경처리일자":"20260413"},{"마케팅팀코드":"C71010","대리점명":"홍익대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"AT-M140S","변경처리일자":"20260409"},{"마케팅팀코드":"C71010","대리점명":"흥덕대리점","판매채널명":"Tworld_프렌즈","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SKT-USIM6","변경처리일자":"20260413"},{"마케팅팀코드":"C71010","대리점명":"홍익대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SKT-USIM4","변경처리일자":"20260404"},{"마케팅팀코드":"C61010","대리점명":"한올대리점","판매채널명":"소매2(T2)","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SKT-USIM6","변경처리일자":"20260406"},{"마케팅팀코드":"C71010","대리점명":"흥덕대리점","판매채널명":"소매2(T2)","유통망추가지원금액":300000,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-A566S","변경처리일자":"20260404"},{"마케팅팀코드":"C61010","대리점명":"한올대리점","판매채널명":"일반도매","유통망추가지원금액":200000,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-A566S","변경처리일자":"20260403"},{"마케팅팀코드":"C71010","대리점명":"한음대리점","판매채널명":"일반도매","유통망추가지원금액":150000,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-M166S","변경처리일자":"20260406"},{"마케팅팀코드":"C61020","대리점명":"해온대리점","판매채널명":"소매2(T2)","유통망추가지원금액":0,"서비스가입유형분류":"10","대표단말기모델명":"SM-A175N","변경처리일자":"20260402"},{"마케팅팀코드":"C71010","대리점명":"홍익대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-M166S","변경처리일자":"20260414"},{"마케팅팀코드":"C61010","대리점명":"한올대리점","판매채널명":"Tworld_프렌즈","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SKT-USIM6","변경처리일자":"20260407"},{"마케팅팀코드":"C61010","대리점명":"다솔대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-A175N","변경처리일자":"20260414"},{"마케팅팀코드":"C71010","대리점명":"한음대리점","판매채널명":"소매2(T2)","유통망추가지원금액":230000,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-A175N","변경처리일자":"20260403"},{"마케팅팀코드":"C71010","대리점명":"홍익대리점","판매채널명":"일반도매","유통망추가지원금액":150000,"서비스가입유형분류":"10","대표단말기모델명":"SM-M166S","변경처리일자":"20260403"},{"마케팅팀코드":"C61010","대리점명":"다솔대리점","판매채널명":"소매2(T2)","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-S947N","변경처리일자":"20260402"},{"마케팅팀코드":"C61010","대리점명":"다솔대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-A175N","변경처리일자":"20260414"},{"마케팅팀코드":"C61020","대리점명":"서산동문대리점","판매채널명":"소매2(T2)","유통망추가지원금액":0,"서비스가입유형분류":"10","대표단말기모델명":"SKT-USIM4","변경처리일자":"20260414"},{"마케팅팀코드":"C71010","대리점명":"흥덕대리점","판매채널명":"소매2(T2)","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SKT-USIM6","변경처리일자":"20260406"},{"마케팅팀코드":"C61010","대리점명":"다솔대리점","판매채널명":"일반도매","유통망추가지원금액":797400,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-S948N","변경처리일자":"20260406"},{"마케팅팀코드":"C61010","대리점명":"한올대리점","판매채널명":"Tworld_프렌즈","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SKT-USIM6","변경처리일자":"20260407"},{"마케팅팀코드":"C71010","대리점명":"흥덕대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SKT-USIM4","변경처리일자":"20260415"},{"마케팅팀코드":"C61010","대리점명":"티원 모바일","판매채널명":"일반도매","유통망추가지원금액":610000,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-S948N","변경처리일자":"20260403"},{"마케팅팀코드":"C61010","대리점명":"한올대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-S731N","변경처리일자":"20260401"},{"마케팅팀코드":"C61010","대리점명":"티원 모바일","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"AT-M140S","변경처리일자":"20260403"},{"마케팅팀코드":"C61010","대리점명":"티원 모바일","판매채널명":"일반도매","유통망추가지원금액":300000,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-S942N","변경처리일자":"20260406"},{"마케팅팀코드":"C61020","대리점명":"맥스대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"IP17P_256GG","변경처리일자":"20260406"},{"마케팅팀코드":"C61010","대리점명":"다솔대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-S948N","변경처리일자":"20260406"},{"마케팅팀코드":"C71010","대리점명":"한음대리점","판매채널명":"일반도매","유통망추가지원금액":750000,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-S948N","변경처리일자":"20260406"},{"마케팅팀코드":"C61010","대리점명":"다솔대리점","판매채널명":"소매2(T2)","유통망추가지원금액":0,"서비스가입유형분류":"10","대표단말기모델명":"SM-T375SW","변경처리일자":"20260413"},{"마케팅팀코드":"C71010","대리점명":"흥덕대리점","판매채널명":"Tworld_프렌즈","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SKT-USIM6","변경처리일자":"20260415"},{"마케팅팀코드":"C61010","대리점명":"티원 모바일","판매채널명":"소매2(T2)","유통망추가지원금액":200000,"서비스가입유형분류":"10","대표단말기모델명":"SM-A175N","변경처리일자":"20260414"},{"마케팅팀코드":"C71010","대리점명":"홍익대리점","판매채널명":"소매2(T2)","유통망추가지원금액":230000,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-A175N","변경처리일자":"20260403"},{"마케팅팀코드":"C61020","대리점명":"맥스대리점","판매채널명":"소매2(T2)","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SKT-USIM6","변경처리일자":"20260402"},{"마케팅팀코드":"C61020","대리점명":"해온대리점","판매채널명":"소매2(T2)","유통망추가지원금액":0,"서비스가입유형분류":"10","대표단말기모델명":"OMD 삼성태블릿_VOLTE_NEW","변경처리일자":"20260415"},{"마케팅팀코드":"C61020","대리점명":"맥스대리점","판매채널명":"소매2(T2)","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SKT-USIM6","변경처리일자":"20260402"},{"마케팅팀코드":"C61020","대리점명":"맥스대리점","판매채널명":"소매2(T2)","유통망추가지원금액":200000,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-M166S","변경처리일자":"20260413"},{"마케팅팀코드":"C61020","대리점명":"맥스대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SKT-USIM4","변경처리일자":"20260409"},{"마케팅팀코드":"C61010","대리점명":"다솔대리점","판매채널명":"소매2(T2)","유통망추가지원금액":0,"서비스가입유형분류":"10","대표단말기모델명":"SM-T375SW","변경처리일자":"20260404"},{"마케팅팀코드":"C71010","대리점명":"한음대리점","판매채널명":"소매2(T2)","유통망추가지원금액":99900,"서비스가입유형분류":"10","대표단말기모델명":"SM-L325N","변경처리일자":"20260411"},{"마케팅팀코드":"C61010","대리점명":"다솔대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-A175N","변경처리일자":"20260414"},{"마케팅팀코드":"C71010","대리점명":"홍익대리점","판매채널명":"소매2(T2)","유통망추가지원금액":318000,"서비스가입유형분류":"10","대표단말기모델명":"SM-A175N","변경처리일자":"20260411"},{"마케팅팀코드":"C61010","대리점명":"한민대리점","판매채널명":"소매2(T2)","유통망추가지원금액":0,"서비스가입유형분류":"10","대표단말기모델명":"SKT-USIM4","변경처리일자":"20260409"},{"마케팅팀코드":"C61010","대리점명":"다솔대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-A175N","변경처리일자":"20260406"},{"마케팅팀코드":"C71010","대리점명":"흥덕대리점","판매채널명":"소매2(T2)","유통망추가지원금액":0,"서비스가입유형분류":"10","대표단말기모델명":"SKT-USIM4","변경처리일자":"20260406"},{"마케팅팀코드":"C61020","대리점명":"한결대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-S947N","변경처리일자":"20260403"},{"마케팅팀코드":"C71010","대리점명":"한음대리점","판매채널명":"일반도매","유통망추가지원금액":200000,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-A175N","변경처리일자":"20260414"},{"마케팅팀코드":"C71010","대리점명":"홍익대리점","판매채널명":"소매2(T2)","유통망추가지원금액":318000,"서비스가입유형분류":"10","대표단말기모델명":"SM-A175N","변경처리일자":"20260415"},{"마케팅팀코드":"C61020","대리점명":"한결대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-F966N","변경처리일자":"20260404"},{"마케팅팀코드":"C61010","대리점명":"티원 모바일","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"10","대표단말기모델명":"SM-M166S","변경처리일자":"20260414"},{"마케팅팀코드":"C71010","대리점명":"한음대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SKT-USIM4","변경처리일자":"20260402"},{"마케팅팀코드":"C61010","대리점명":"티원 모바일","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SKT-USIM4","변경처리일자":"20260407"},{"마케팅팀코드":"C61010","대리점명":"한올대리점","판매채널명":"일반도매","유통망추가지원금액":200000,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-A566S","변경처리일자":"20260401"},{"마케팅팀코드":"C71010","대리점명":"한음대리점","판매채널명":"일반도매","유통망추가지원금액":0,"서비스가입유형분류":"MNP","대표단말기모델명":"SKT-USIM4","변경처리일자":"20260401"},{"마케팅팀코드":"C61010","대리점명":"다솔대리점","판매채널명":"소매2(T2)","유통망추가지원금액":0,"서비스가입유형분류":"10","대표단말기모델명":"SM-T375SW","변경처리일자":"20260414"},{"마케팅팀코드":"C61010","대리점명":"티원 모바일","판매채널명":"일반도매","유통망추가지원금액":200000,"서비스가입유형분류":"MNP","대표단말기모델명":"SM-A175N","변경처리일자":"20260413"}];
+
+// ═══════════════════════════════════════════════
+// CHART INSTANCES
+// ═══════════════════════════════════════════════
+let serviceChart = null, deviceChart = null, dailyChart = null, teamChart = null;
+
+// ═══════════════════════════════════════════════
+// INIT FILTERS
+// ═══════════════════════════════════════════════
+function initFilters() {
+  const dates = [...new Set(RAW.map(d => d.변경처리일자))].sort();
+  const teams = [...new Set(RAW.map(d => d.마케팅팀코드))].sort();
+  const agencies = [...new Set(RAW.map(d => d.대리점명))].sort();
+
+  const dateFilter = document.getElementById('dateFilter');
+  dates.forEach(d => {
+    const opt = document.createElement('option');
+    const formatted = `${d.slice(0,4)}.${d.slice(4,6)}.${d.slice(6,8)}`;
+    opt.value = d; opt.textContent = formatted;
+    dateFilter.appendChild(opt);
+  });
+
+  const teamFilter = document.getElementById('teamFilter');
+  teams.forEach(t => {
+    const opt = document.createElement('option');
+    opt.value = t; opt.textContent = t;
+    teamFilter.appendChild(opt);
+  });
+
+  const agencyFilter = document.getElementById('agencyFilter');
+  agencies.forEach(a => {
+    const opt = document.createElement('option');
+    opt.value = a; opt.textContent = a;
+    agencyFilter.appendChild(opt);
+  });
+
+  dateFilter.addEventListener('change', update);
+  teamFilter.addEventListener('change', update);
+  agencyFilter.addEventListener('change', update);
+}
+
+function resetFilters() {
+  document.getElementById('dateFilter').value = 'all';
+  document.getElementById('teamFilter').value = 'all';
+  document.getElementById('agencyFilter').value = 'all';
+  update();
+}
+
+function getFiltered() {
+  const date = document.getElementById('dateFilter').value;
+  const team = document.getElementById('teamFilter').value;
+  const agency = document.getElementById('agencyFilter').value;
+  return RAW.filter(d =>
+    (date === 'all' || d.변경처리일자 === date) &&
+    (team === 'all' || d.마케팅팀코드 === team) &&
+    (agency === 'all' || d.대리점명 === agency)
+  );
+}
+
+// ═══════════════════════════════════════════════
+// CHART.JS DEFAULTS
+// ═══════════════════════════════════════════════
+Chart.defaults.color = '#6b7492';
+Chart.defaults.font.family = "'Noto Sans KR', sans-serif";
+Chart.defaults.font.size = 11;
+
+const COLORS = ['#3d7fff','#00d4aa','#f7c948','#ff6b6b','#a78bfa','#fb923c','#34d399','#60a5fa'];
+
+function fmt(n) {
+  if (n >= 1000000) return (n/1000000).toFixed(1) + 'M';
+  if (n >= 1000) return Math.round(n/1000) + 'K';
+  return n.toLocaleString();
+}
+
+function fmtWon(n) {
+  if (n >= 1000000) return (n/1000000).toFixed(2) + '백만원';
+  return Math.round(n/1000) + '천원';
+}
+
+// ═══════════════════════════════════════════════
+// UPDATE DASHBOARD
+// ═══════════════════════════════════════════════
+function update() {
+  const data = getFiltered();
+  document.getElementById('countDisplay').textContent = data.length;
+
+  updateKPIs(data);
+  updateChannelBars(data);
+  updateServiceChart(data);
+  updateDeviceChart(data);
+  updateDailyChart(data);
+  updateTeamChart(data);
+  updateInsights(data);
+}
+
+function updateKPIs(data) {
+  const total = data.length;
+  const sum = data.reduce((s, d) => s + d.유통망추가지원금액, 0);
+  const withSubsidy = data.filter(d => d.유통망추가지원금액 > 0);
+  const avg = withSubsidy.length ? Math.round(sum / withSubsidy.length) : 0;
+  const mnpCount = data.filter(d => d.서비스가입유형분류 === 'MNP').length;
+  const mnpPct = total ? Math.round(mnpCount / total * 100) : 0;
+
+  document.getElementById('kpiTotal').textContent = total.toLocaleString();
+  document.getElementById('kpiSum').textContent = sum >= 1000000 ? (sum/1000000).toFixed(1)+'M' : Math.round(sum/1000)+'K';
+  document.getElementById('kpiAvg').textContent = avg >= 1000000 ? (avg/1000000).toFixed(1)+'M' : Math.round(avg/1000)+'K';
+  document.getElementById('kpiMnp').textContent = mnpPct + '%';
+}
+
+function updateChannelBars(data) {
+  const channels = {};
+  data.forEach(d => {
+    if (!channels[d.판매채널명]) channels[d.판매채널명] = { sum: 0, count: 0 };
+    channels[d.판매채널명].sum += d.유통망추가지원금액;
+    channels[d.판매채널명].count++;
+  });
+
+  const maxSum = Math.max(...Object.values(channels).map(v => v.sum), 1);
+  const channelColors = { '일반도매': '#3d7fff', '소매2(T2)': '#00d4aa', 'Tworld_프렌즈': '#f7c948' };
+
+  const container = document.getElementById('channelBars');
+  container.innerHTML = '';
+
+  const sorted = Object.entries(channels).sort((a,b) => b[1].sum - a[1].sum);
+
+  sorted.forEach(([name, val]) => {
+    const pct = Math.round(val.sum / maxSum * 100);
+    const color = channelColors[name] || '#6b7492';
+    const avgPerCase = val.count ? Math.round(val.sum / val.count) : 0;
+    container.innerHTML += `
+      <div class="channel-row">
+        <div class="channel-info">
+          <span class="channel-name">${name}</span>
+          <span class="channel-amount">${val.sum.toLocaleString()}원</span>
+        </div>
+        <div class="channel-bar-track">
+          <div class="channel-bar-fill" style="width:${pct}%;background:${color}"></div>
+        </div>
+        <div class="channel-meta">${val.count}건 · 건당 평균 ${avgPerCase.toLocaleString()}원</div>
+      </div>
+    `;
+  });
+
+  if (sorted.length === 0) container.innerHTML = '<div class="no-data"><div class="no-data-icon">📭</div>데이터 없음</div>';
+}
+
+function updateServiceChart(data) {
+  const mnp = data.filter(d => d.서비스가입유형분류 === 'MNP').length;
+  const ten = data.filter(d => d.서비스가입유형분류 === '10').length;
+
+  const ctx = document.getElementById('serviceChart').getContext('2d');
+  if (serviceChart) serviceChart.destroy();
+
+  if (data.length === 0) return;
+
+  serviceChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['MNP (번호이동)', '기기변경 (10)'],
+      datasets: [{
+        data: [mnp, ten],
+        backgroundColor: ['#3d7fff', '#00d4aa'],
+        borderColor: '#111520',
+        borderWidth: 3,
+        hoverOffset: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '65%',
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { padding: 16, usePointStyle: true, pointStyleWidth: 8 }
+        },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${ctx.label}: ${ctx.raw}건 (${Math.round(ctx.raw/data.length*100)}%)`
+          }
+        }
+      }
+    }
+  });
+}
+
+function updateDeviceChart(data) {
+  const deviceMap = {};
+  data.forEach(d => {
+    if (!deviceMap[d.대표단말기모델명]) deviceMap[d.대표단말기모델명] = { MNP: 0, '10': 0 };
+    deviceMap[d.대표단말기모델명][d.서비스가입유형분류]++;
+  });
+
+  const sorted = Object.entries(deviceMap)
+    .sort((a, b) => (b[1].MNP + b[1]['10']) - (a[1].MNP + a[1]['10']))
+    .slice(0, 12);
+
+  const labels = sorted.map(([k]) => k.length > 16 ? k.slice(0,14)+'…' : k);
+  const mnpData = sorted.map(([,v]) => v.MNP);
+  const tenData = sorted.map(([,v]) => v['10']);
+
+  const ctx = document.getElementById('deviceChart').getContext('2d');
+  if (deviceChart) deviceChart.destroy();
+
+  if (data.length === 0) return;
+
+  deviceChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'MNP (번호이동)', data: mnpData, backgroundColor: '#3d7fff', borderRadius: 4 },
+        { label: '기기변경 (10)', data: tenData, backgroundColor: '#00d4aa', borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      indexAxis: 'y',
+      scales: {
+        x: {
+          stacked: true,
+          grid: { color: '#1e2535' },
+          ticks: { stepSize: 1 }
+        },
+        y: {
+          stacked: true,
+          grid: { display: false },
+          ticks: { font: { size: 11 } }
+        }
+      },
+      plugins: {
+        legend: { position: 'top', labels: { usePointStyle: true, pointStyleWidth: 8 } }
+      }
+    }
+  });
+}
+
+function updateDailyChart(data) {
+  const dayMap = {};
+  data.forEach(d => {
+    dayMap[d.변경처리일자] = (dayMap[d.변경처리일자] || 0) + d.유통망추가지원금액;
+  });
+
+  const sorted = Object.entries(dayMap).sort((a,b) => a[0].localeCompare(b[0]));
+  const labels = sorted.map(([k]) => `${k.slice(4,6)}/${k.slice(6,8)}`);
+  const values = sorted.map(([,v]) => v);
+
+  const ctx = document.getElementById('dailyChart').getContext('2d');
+  if (dailyChart) dailyChart.destroy();
+
+  if (data.length === 0) return;
+
+  dailyChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: '추가지원금 합계',
+        data: values,
+        borderColor: '#3d7fff',
+        backgroundColor: 'rgba(61,127,255,0.08)',
+        fill: true,
+        tension: 0.4,
+        pointBackgroundColor: '#3d7fff',
+        pointRadius: 4,
+        pointHoverRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: { grid: { color: '#1e2535' } },
+        y: {
+          grid: { color: '#1e2535' },
+          ticks: { callback: v => fmt(v) + '원' }
+        }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: { label: ctx => ` ${ctx.raw.toLocaleString()}원` }
+        }
+      }
+    }
+  });
+}
+
+function updateTeamChart(data) {
+  const teamMap = {};
+  data.forEach(d => {
+    if (!teamMap[d.마케팅팀코드]) teamMap[d.마케팅팀코드] = 0;
+    teamMap[d.마케팅팀코드] += d.유통망추가지원금액;
+  });
+
+  const sorted = Object.entries(teamMap).sort((a,b) => b[1]-a[1]);
+
+  const ctx = document.getElementById('teamChart').getContext('2d');
+  if (teamChart) teamChart.destroy();
+
+  if (data.length === 0) return;
+
+  teamChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: sorted.map(([k]) => k),
+      datasets: [{
+        label: '추가지원금 합계',
+        data: sorted.map(([,v]) => v),
+        backgroundColor: sorted.map((_, i) => COLORS[i % COLORS.length]),
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: { grid: { display: false } },
+        y: {
+          grid: { color: '#1e2535' },
+          ticks: { callback: v => fmt(v) }
+        }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: { label: ctx => ` ${ctx.raw.toLocaleString()}원` }
+        }
+      }
+    }
+  });
+}
+
+function updateInsights(data) {
+  // Top device by subsidy
+  const deviceSum = {};
+  data.forEach(d => { deviceSum[d.대표단말기모델명] = (deviceSum[d.대표단말기모델명]||0) + d.유통망추가지원금액; });
+  const topDevice = Object.entries(deviceSum).sort((a,b) => b[1]-a[1])[0];
+  document.getElementById('insightTopDevice').innerHTML = topDevice
+    ? `<span class="insight-highlight">${topDevice[0]}</span><br>총 ${topDevice[1].toLocaleString()}원 지원`
+    : '—';
+
+  // Top agency by count
+  const agencyCount = {};
+  data.forEach(d => { agencyCount[d.대리점명] = (agencyCount[d.대리점명]||0) + 1; });
+  const topAgency = Object.entries(agencyCount).sort((a,b) => b[1]-a[1])[0];
+  document.getElementById('insightTopAgency').innerHTML = topAgency
+    ? `<span class="insight-highlight">${topAgency[0]}</span><br>${topAgency[1]}건 판매`
+    : '—';
+
+  // Channel insight
+  const chSum = {};
+  data.forEach(d => { chSum[d.판매채널명] = (chSum[d.판매채널명]||0) + d.유통망추가지원금액; });
+  const topCh = Object.entries(chSum).sort((a,b) => b[1]-a[1])[0];
+  const total = Object.values(chSum).reduce((s,v) => s+v, 0);
+  document.getElementById('insightChannel').innerHTML = topCh && total
+    ? `<span class="insight-highlight">${topCh[0]}</span> 채널이 전체 지원금의 <span class="insight-highlight">${Math.round(topCh[1]/total*100)}%</span> 집중`
+    : '—';
+}
+
+function updateTable(data) {
+  document.getElementById('tableCount').textContent = `N=${data.length}`;
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = '';
+
+  const sorted = [...data].sort((a,b) => b.유통망추가지원금액 - a.유통망추가지원금액);
+  sorted.forEach(d => {
+    const date = `${d.변경처리일자.slice(4,6)}/${d.변경처리일자.slice(6,8)}`;
+    const amt = d.유통망추가지원금액;
+    const badgeClass = d.서비스가입유형분류 === 'MNP' ? 'mnp' : 'ten';
+    const badgeLabel = d.서비스가입유형분류 === 'MNP' ? 'MNP' : '기기변경';
+    tbody.innerHTML += `
+      <tr>
+        <td>${date}</td>
+        <td>${d.마케팅팀코드}</td>
+        <td>${d.대리점명}</td>
+        <td>${d.판매채널명}</td>
+        <td>${d.대표단말기모델명}</td>
+        <td><span class="badge ${badgeClass}">${badgeLabel}</span></td>
+        <td class="amount-cell ${amt === 0 ? 'amount-zero' : ''}">${amt === 0 ? '—' : amt.toLocaleString()+'원'}</td>
+      </tr>
+    `;
+  });
+}
+
+// ═══════════════════════════════════════════════
+// BOOT
+// ═══════════════════════════════════════════════
+initFilters();
+update();
+</script>
+</body>
+</html>
